@@ -211,3 +211,21 @@ def test_end_to_end_workflow_and_concurrency_guards(client: TestClient):
     )
     assert confirm.status_code == 200
     assert confirm.json()["status"] == "confirmed_closed"
+
+
+def test_role_escalation_prevention_and_auth_endpoints(client: TestClient):
+    from app.core.security import _safe_signup_role
+
+    assert _safe_signup_role("admin") == "resident"
+    assert _safe_signup_role("coordinator") == "resident"
+    assert _safe_signup_role("resource_manager") == "resident"
+    assert _safe_signup_role("volunteer") == "volunteer"
+
+    me = client.get("/api/v1/auth/me", headers={"X-Demo-User": "demo-resident"})
+    assert me.status_code == 200
+    assert me.json()["role"] == "resident"
+    assert me.json()["is_demo"] is True
+
+    # Unauthenticated request must fail with 401
+    unauth = client.get("/api/v1/auth/me")
+    assert unauth.status_code == 401

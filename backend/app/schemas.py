@@ -102,3 +102,16 @@ class SimulatorRunBody(BaseModel):
     num_volunteers: int = Field(default=2, ge=0, le=20)
     centre_capacity: int = Field(default=12, ge=0, le=100)
     seed: int = Field(default=42, ge=0, le=100000)
+
+
+class OnboardingBody(BaseModel):
+    full_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    preferred_language: str = Field(default="en", max_length=16)
+    notification_prefs: dict[str, bool] = Field(default_factory=lambda: {"email": True, "in_app": True})
+    skills: list[str] = Field(default_factory=list)
+    availability: str = Field(default="offline", pattern="^(available|busy|offline)$")
+    zone_name: str = Field(default="Demo Town", max_length=120)
+
+
+class VolunteerApprovalBody(BaseModel):
+    approval_status: str = Field(..., pattern="^(approved|rejected)$")

@@ -15,7 +15,7 @@ export default function ResidentRequestsPage() {
 
   const loadRequests = async () => {
     try {
-      const res = await apiFetch<{ items: AssistanceRequestSummary[] }>("/api/v1/requests/mine", {}, "demo-resident");
+      const res = await apiFetch<{ items: AssistanceRequestSummary[] }>("/api/v1/requests/mine");
       setItems(res.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load requests");
@@ -35,8 +35,7 @@ export default function ResidentRequestsPage() {
         {
           method: "POST",
           body: JSON.stringify({ outcome: "confirmed_safe_warm", notes: "Resident confirmed warm & assisted." }),
-        },
-        "demo-resident"
+        }
       );
       loadRequests();
     } catch (err) {

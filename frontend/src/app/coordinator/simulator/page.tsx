@@ -30,8 +30,7 @@ export default function CoordinatorSimulatorPage() {
             centre_capacity: centreCapacity,
             seed,
           }),
-        },
-        "demo-coordinator"
+        }
       );
       setResult(res);
     } finally {
@@ -52,8 +51,7 @@ export default function CoordinatorSimulatorPage() {
           centre_capacity: 8,
           seed: 42,
         }),
-      },
-      "demo-coordinator"
+      }
     ).then(setResult);
   }, []);
 

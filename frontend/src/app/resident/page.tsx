@@ -7,7 +7,6 @@ import { AppShell } from "@/components/AppShell";
 import { CoolingChart } from "@/components/CoolingChart";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/api";
-import { getSavedSession, saveDemoSession, DEMO_IDENTITIES } from "@/lib/auth";
 import { listOfflineReports, QueuedReport, removeOfflineReport } from "@/lib/offlineQueue";
 import { AssistanceRequestSummary, HeatEstimate, WeatherResponse } from "@/lib/types";
 
@@ -26,12 +25,9 @@ export default function ResidentDashboardPage() {
 
   const loadAll = async () => {
     setError(null);
-    if (!getSavedSession()) {
-      saveDemoSession(DEMO_IDENTITIES[0]);
-    }
     try {
       const [mineRes, weatherRes, offlineItems] = await Promise.all([
-        apiFetch<MineResponse>("/api/v1/requests/mine", {}, "demo-resident"),
+        apiFetch<MineResponse>("/api/v1/requests/mine"),
         apiFetch<WeatherResponse>("/api/v1/weather?lat=44.6488&lon=-63.5752").catch(() => null),
         listOfflineReports(),
       ]);
@@ -54,7 +50,7 @@ export default function ResidentDashboardPage() {
       await apiFetch("/api/v1/requests", {
         method: "POST",
         body: JSON.stringify(item.payload),
-      }, "demo-resident");
+      });
       await removeOfflineReport(item.id);
       await loadAll();
     } catch (err) {

@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { Map3D } from "@/components/Map3D";
 import { StatusBadge } from "@/components/StatusBadge";
-import { SyntheticMap } from "@/components/SyntheticMap";
 import { apiFetch } from "@/lib/api";
 import { AssistanceRequestSummary } from "@/lib/types";
 
@@ -12,7 +12,7 @@ export default function CoordinatorHouseholdsPage() {
   const [items, setItems] = useState<AssistanceRequestSummary[]>([]);
 
   useEffect(() => {
-    apiFetch<{ items: AssistanceRequestSummary[] }>("/api/v1/coordinator/incidents", {}, "demo-coordinator")
+    apiFetch<{ items: AssistanceRequestSummary[] }>("/api/v1/coordinator/incidents")
       .then((res) => setItems(res.items))
       .catch(() => setItems([]));
   }, []);
@@ -27,7 +27,7 @@ export default function CoordinatorHouseholdsPage() {
           </p>
         </div>
 
-        <SyntheticMap incidents={items} />
+        <Map3D incidents={items} centres={[]} />
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((hh) => (

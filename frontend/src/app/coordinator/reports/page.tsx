@@ -15,7 +15,7 @@ export default function CoordinatorReportsPage() {
   const [data, setData] = useState<ReportsResponse | null>(null);
 
   useEffect(() => {
-    apiFetch<ReportsResponse>("/api/v1/coordinator/reports", {}, "demo-coordinator").then(setData);
+    apiFetch<ReportsResponse>("/api/v1/coordinator/reports").then(setData);
   }, []);
 
   return (

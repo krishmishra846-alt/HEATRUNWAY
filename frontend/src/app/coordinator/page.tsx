@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
-import { SyntheticMap } from "@/components/SyntheticMap";
+import { Map3D } from "@/components/Map3D";
 import { apiFetch } from "@/lib/api";
 import { AssistanceRequestSummary, WarmingCentre } from "@/lib/types";
 
@@ -28,7 +28,7 @@ export default function CoordinatorDashboardPage() {
   const load = async () => {
     try {
       const [incRes, cenRes] = await Promise.all([
-        apiFetch<IncidentsResponse>("/api/v1/coordinator/incidents", {}, "demo-coordinator"),
+        apiFetch<IncidentsResponse>("/api/v1/coordinator/incidents"),
         apiFetch<{ items: WarmingCentre[] }>("/api/v1/centres"),
       ]);
       setData(incRes);
@@ -134,7 +134,7 @@ export default function CoordinatorDashboardPage() {
                 Synthetic coordinates · Select a household pin to inspect the case
               </p>
             </div>
-            <SyntheticMap
+            <Map3D
               incidents={data?.items || []}
               centres={centres}
               selectedIncidentId={selectedId}

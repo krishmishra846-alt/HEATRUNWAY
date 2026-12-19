@@ -79,8 +79,7 @@ export default function ResidentReportPage() {
         {
           method: "POST",
           body: JSON.stringify(payload),
-        },
-        "demo-resident"
+        }
       );
 
       if (res.request.estimate?.id) {

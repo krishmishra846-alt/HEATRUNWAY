@@ -14,7 +14,7 @@ function VolunteerTaskDetailInner() {
   const [task, setTask] = useState<VolunteerTask | null>(null);
 
   useEffect(() => {
-    apiFetch<{ items: VolunteerTask[] }>("/api/v1/volunteer/tasks", {}, "demo-volunteer").then((res) => {
+    apiFetch<{ items: VolunteerTask[] }>("/api/v1/volunteer/tasks").then((res) => {
       const found = res.items.find((t) => t.id === params.id) || null;
       setTask(found);
     });

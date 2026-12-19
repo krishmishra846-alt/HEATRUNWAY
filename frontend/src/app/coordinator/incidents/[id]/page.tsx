@@ -34,9 +34,7 @@ function CoordinatorIncidentDetailInner() {
   const loadDetail = React.useCallback(async () => {
     try {
       const res = await apiFetch<IncidentDetailResponse>(
-        `/api/v1/coordinator/incidents/${params.id}`,
-        {},
-        "demo-coordinator"
+        `/api/v1/coordinator/incidents/${params.id}`
       );
       setData(res);
       const firstSuitable = res.candidates.find((c) => c.suitable);
@@ -69,8 +67,7 @@ function CoordinatorIncidentDetailInner() {
             volunteer_id: ctype === "volunteer" ? cid : null,
             centre_id: ctype === "warming_centre" ? cid : null,
           }),
-        },
-        "demo-coordinator"
+        }
       );
       setSuccess("Human assignment recorded. Notification queued for responder.");
       loadDetail();

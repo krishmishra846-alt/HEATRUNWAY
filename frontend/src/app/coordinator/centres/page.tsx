@@ -42,8 +42,7 @@ export default function CoordinatorCentresPage() {
             accessibility_json: { label: "Wheelchair access" },
             status: "verified",
           }),
-        },
-        "demo-coordinator"
+        }
       );
       setName("");
       setShowAdd(false);
@@ -60,8 +59,7 @@ export default function CoordinatorCentresPage() {
         {
           method: "PATCH",
           body: JSON.stringify({ verify_now: true, status: "verified" }),
-        },
-        "demo-coordinator"
+        }
       );
       loadCentres();
     } catch (err) {

@@ -7,16 +7,16 @@ export const DEMO_IDENTITIES: DemoIdentity[] = [
   { token: "demo-manager", role: "resource_manager", displayName: "Sam (Resource Manager)", initials: "SM" },
 ];
 
-const STORAGE_KEY = "heatrunway_session";
+const DEMO_STORAGE_KEY = "heatrunway_demo_session";
 
 export function isDemoModeEnabled(): boolean {
-  return process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+  return process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 }
 
-export function getSavedSession(): DemoIdentity | null {
-  if (typeof window === "undefined") return null;
+export function getSavedDemoSession(): DemoIdentity | null {
+  if (typeof window === "undefined" || !isDemoModeEnabled()) return null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(DEMO_STORAGE_KEY);
     if (!raw) return null;
     return JSON.parse(raw) as DemoIdentity;
   } catch {
@@ -25,17 +25,15 @@ export function getSavedSession(): DemoIdentity | null {
 }
 
 export function saveDemoSession(identity: DemoIdentity): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(identity));
+  if (typeof window === "undefined" || !isDemoModeEnabled()) return;
+  window.localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(identity));
 }
 
-export function clearSession(): void {
+export function clearDemoSession(): void {
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(STORAGE_KEY);
+  window.localStorage.removeItem(DEMO_STORAGE_KEY);
 }
 
-export function getActiveToken(): string | null {
-  const session = getSavedSession();
-  if (session?.token) return session.token;
-  return null;
-}
+// Backward-compatible aliases
+export const getSavedSession = getSavedDemoSession;
+export const clearSession = clearDemoSession;

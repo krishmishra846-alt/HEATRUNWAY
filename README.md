@@ -59,6 +59,18 @@ npm run lint
 npm run build
 ```
 
+### 3. Supabase Auth & Redirect URL Setup
+
+1. Run `supabase/migrations/001_initial_schema.sql` and `supabase/migrations/002_auth_profiles_and_rls.sql` in your Supabase SQL Editor.
+2. In **Supabase → Authentication → URL Configuration**, add:
+   - Site URL: `https://heatrunway.vercel.app` (or `http://localhost:3000` for local dev)
+   - Redirect URLs: `https://heatrunway.vercel.app/onboarding`, `https://heatrunway.vercel.app/reset-password`, `http://localhost:3000/onboarding`, `http://localhost:3000/reset-password`
+3. **Provisioning the first Coordinator/Admin**: Public signup only allows `resident` or `volunteer` (`pending_approval`). To promote a user to `coordinator`, run in Supabase SQL Editor:
+   ```sql
+   UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role":"coordinator"}'::jsonb WHERE email = 'coordinator@example.com';
+   UPDATE public.profiles SET role = 'coordinator', approval_status = 'approved' WHERE email = 'coordinator@example.com';
+   ```
+
 ---
 
 ## Recommended 3–5 Minute Judge Demo Flow

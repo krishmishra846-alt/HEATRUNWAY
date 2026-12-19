@@ -17,7 +17,7 @@ function EstimateDetailInner() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiFetch<HeatEstimate>(`/api/v1/estimates/${params.id}`, {}, "demo-resident")
+    apiFetch<HeatEstimate>(`/api/v1/estimates/${params.id}`)
       .then(setEstimate)
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load estimate"))
       .finally(() => setLoading(false));

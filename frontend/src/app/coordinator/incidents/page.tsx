@@ -18,9 +18,7 @@ export default function CoordinatorIncidentsPage() {
     if (statusFilter) params.set("status", statusFilter);
     if (priorityFilter) params.set("priority", priorityFilter);
     apiFetch<{ items: AssistanceRequestSummary[] }>(
-      `/api/v1/coordinator/incidents?${params.toString()}`,
-      {},
-      "demo-coordinator"
+      `/api/v1/coordinator/incidents?${params.toString()}`
     )
       .then((res) => setItems(res.items))
       .finally(() => setLoading(false));

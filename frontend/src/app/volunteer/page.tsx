@@ -25,7 +25,7 @@ export default function VolunteerDashboardPage() {
 
   const loadTasks = async () => {
     try {
-      const res = await apiFetch<VolunteerTasksResponse>("/api/v1/volunteer/tasks", {}, "demo-volunteer");
+      const res = await apiFetch<VolunteerTasksResponse>("/api/v1/volunteer/tasks");
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load tasks");
@@ -42,8 +42,7 @@ export default function VolunteerDashboardPage() {
     try {
       await apiFetch(
         "/api/v1/volunteer/availability",
-        { method: "PATCH", body: JSON.stringify({ availability }) },
-        "demo-volunteer"
+        { method: "PATCH", body: JSON.stringify({ availability }) }
       );
       loadTasks();
     } catch (err) {
@@ -59,8 +58,7 @@ export default function VolunteerDashboardPage() {
         {
           method: "POST",
           body: body ? JSON.stringify(body) : JSON.stringify({}),
-        },
-        "demo-volunteer"
+        }
       );
       loadTasks();
     } catch (err) {

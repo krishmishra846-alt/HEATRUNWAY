@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   Activity,
   BarChart3,
@@ -19,8 +20,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { clearSession, DEMO_IDENTITIES, getSavedSession, isDemoModeEnabled, saveDemoSession } from "@/lib/auth";
-import { DemoIdentity, UserRole } from "@/lib/types";
+import { useAuth } from "@/components/AuthProvider";
+import { DEMO_IDENTITIES, isDemoModeEnabled } from "@/lib/auth";
+import { UserRole } from "@/lib/types";
 
 interface NavItem {
   label: string;
@@ -78,13 +80,12 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, loading, enterDemoRole, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [session, setSession] = useState<DemoIdentity | null>(null);
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     queueMicrotask(() => {
-      setSession(getSavedSession());
       setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
     });
     const onOnline = () => setIsOnline(true);
@@ -97,13 +98,18 @@ export function AppShell({
     };
   }, []);
 
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/sign-in");
+    }
+  }, [loading, user, router]);
+
   const navConfig = NAV_BY_ROLE[role];
 
   const handleQuickSwitch = (token: string) => {
     const found = DEMO_IDENTITIES.find((d) => d.token === token);
     if (!found) return;
-    saveDemoSession(found);
-    setSession(found);
+    enterDemoRole(found);
     const dest =
       found.role === "resident"
         ? "/resident"
@@ -115,17 +121,62 @@ export function AppShell({
     router.push(dest);
   };
 
-  const handleSignOut = () => {
-    clearSession();
+  const handleSignOut = async () => {
+    await signOut();
     router.push("/sign-in");
   };
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#071124] flex items-center justify-center text-slate-300 text-sm">
+        Restoring session...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return null;
+  }
+
+  const roleMismatch =
+    user.role !== role &&
+    !(role === "coordinator" && user.role === "resource_manager") &&
+    !(role === "resident" && pathname.startsWith("/resident/centres"));
+
+  if (roleMismatch) {
+    const homeHref =
+      user.role === "volunteer"
+        ? "/volunteer"
+        : user.role === "coordinator"
+        ? "/coordinator"
+        : user.role === "resource_manager"
+        ? "/coordinator/centres"
+        : "/resident";
+    return (
+      <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center px-4">
+        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-6 text-center space-y-4 shadow-sm">
+          <h1 className="text-lg font-bold text-[#18263D]">Role access restricted</h1>
+          <p className="text-sm text-slate-600">
+            Your signed-in role (<strong>{user.role.replace("_", " ")}</strong>) does not have permission to
+            view the <strong>{role}</strong> workspace.
+          </p>
+          <Link
+            href={homeHref}
+            className="inline-block rounded-xl bg-[#2F6FED] px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            Go to my workspace
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#0B1730] text-white">
+    <div className="flex h-full flex-col justify-between bg-[#071124] text-white">
       <div>
         <div className="flex items-center justify-between px-5 py-5 border-b border-white/10">
           <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B] text-[#0B1730] font-bold">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F59E0B] text-[#071124] font-bold">
               <Flame className="h-4 w-4" />
             </span>
             <span className="text-lg">
@@ -150,7 +201,8 @@ export function AppShell({
 
         <nav className="space-y-1 px-3" aria-label="Workspace navigation">
           {navConfig.items.map((item) => {
-            const active = pathname === item.href || (item.href !== `/${role}` && pathname.startsWith(item.href + "/"));
+            const active =
+              pathname === item.href || (item.href !== `/${role}` && pathname.startsWith(item.href + "/"));
             return (
               <Link
                 key={item.href}
@@ -158,7 +210,7 @@ export function AppShell({
                 onClick={() => setMobileOpen(false)}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[#1A2F54] text-white shadow-sm"
+                    ? "bg-[#1A2F54] text-white shadow-sm border-l-2 border-[#22D3EE]"
                     : "text-slate-300 hover:bg-white/5 hover:text-white"
                 }`}
               >
@@ -171,14 +223,17 @@ export function AppShell({
       </div>
 
       <div className="p-4 border-t border-white/10 space-y-3">
-        {isDemoModeEnabled() && (
+        {isDemoModeEnabled() && user.isDemo && (
           <div>
-            <label htmlFor="demo-role-switch" className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5">
+            <label
+              htmlFor="demo-role-switch"
+              className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase mb-1.5"
+            >
               Demo Role Switch
             </label>
             <select
               id="demo-role-switch"
-              value={session?.token || `demo-${role === "resource_manager" ? "manager" : role}`}
+              value={user.id}
               onChange={(e) => handleQuickSwitch(e.target.value)}
               className="w-full rounded-lg bg-[#132746] border border-white/15 px-2.5 py-1.5 text-xs text-slate-100"
             >
@@ -193,10 +248,16 @@ export function AppShell({
 
         <div className="space-y-1.5">
           <p className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-            DEMO ENVIRONMENT
+            {user.isDemo ? "DEMO ENVIRONMENT" : "AUTHENTICATED SESSION"}
           </p>
-          <div className="inline-flex items-center rounded-md bg-[#132746] border border-blue-400/30 px-2.5 py-1 text-[11px] font-semibold text-blue-200">
-            SYNTHETIC DATA
+          <div
+            className={`inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold ${
+              user.isDemo
+                ? "bg-[#132746] border-blue-400/30 text-blue-200"
+                : "bg-emerald-950/60 border-emerald-400/30 text-emerald-200"
+            }`}
+          >
+            {user.isDemo ? "DEMO / SYNTHETIC DATA" : "VERIFIED ACCOUNT"}
           </div>
         </div>
 
@@ -206,7 +267,7 @@ export function AppShell({
           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
         >
           <LogOut className="h-3.5 w-3.5" />
-          <span>Sign out / Switch account</span>
+          <span>Sign out</span>
         </button>
       </div>
     </div>
@@ -214,10 +275,8 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FB] text-[#18263D]">
-      {/* Desktop Sidebar */}
       <aside className="hidden lg:block lg:w-64 lg:shrink-0">{sidebarContent}</aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
@@ -225,7 +284,6 @@ export function AppShell({
         </div>
       )}
 
-      {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-14 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -246,14 +304,28 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-3 text-xs text-slate-500">
-            <span className="hidden sm:inline">Demo Town · Synthetic</span>
+            <span className="hidden sm:inline">{user.fullName}</span>
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EAF2FF] text-[#2F6FED] font-semibold">
-              {session?.initials || "HR"}
+              {user.initials}
             </span>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        {user.role === "volunteer" && user.approvalStatus === "pending_approval" && (
+          <div className="bg-amber-50 border-b border-amber-200 px-6 py-2.5 text-xs text-amber-900">
+            <strong>Pending Approval:</strong> Your volunteer account is awaiting coordinator verification.
+            Task actions remain restricted until approved.
+          </div>
+        )}
+
+        <motion.main
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto"
+        >
+          {children}
+        </motion.main>
       </div>
     </div>
   );

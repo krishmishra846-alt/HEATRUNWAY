@@ -35,10 +35,12 @@ from app.schemas import (
     CentreUpdateBody,
     CoordinatorAssignBody,
     CoordinatorReviewBody,
+    OnboardingBody,
     ResidentConfirmBody,
     SimulatorRunBody,
     ThermalEstimateRequest,
     ThermalEstimateResponse,
+    VolunteerApprovalBody,
     VolunteerAvailabilityBody,
 )
 from app.services.matching_service import estimate_travel_minutes, rank_response_candidates
@@ -158,6 +160,140 @@ def health_check():
         "demo_mode": settings.demo_mode,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def _ensure_profile(db: Session, user: AuthUser) -> Profile:
+    profile = db.query(Profile).filter(Profile.id == user.user_id).first()
+    if not profile:
+        safe_role = user.role if user.role in ("resident", "volunteer", "coordinator", "resource_manager", "admin") else "resident"
+        approval = "pending_approval" if (safe_role == "volunteer" and not user.is_demo) else "approved"
+        profile = Profile(
+            id=user.user_id,
+            role=safe_role,
+            display_name=user.display_name,
+            full_name=user.display_name,
+            email=user.email,
+            account_status="active",
+            approval_status=approval,
+            verification_status="pending" if approval == "pending_approval" else "verified",
+            onboarding_completed=user.is_demo,
+        )
+        db.add(profile)
+        db.flush()
+        if safe_role == "volunteer":
+            existing_vol = db.query(Volunteer).filter(Volunteer.profile_id == profile.id).first()
+            if not existing_vol:
+                db.add(
+                    Volunteer(
+                        profile_id=profile.id,
+                        code_name=f"V-{profile.id[:4].upper()}",
+                        skills=[],
+                        availability="offline",
+                        verification_state="pending" if approval == "pending_approval" else "verified",
+                    )
+                )
+        db.commit()
+        db.refresh(profile)
+    return profile
+
+
+@app.get("/api/v1/auth/me")
+def get_auth_me(
+    user: AuthUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = _ensure_profile(db, user)
+    vol = db.query(Volunteer).filter(Volunteer.profile_id == profile.id).first() if profile.role == "volunteer" else None
+    return {
+        "id": profile.id,
+        "role": profile.role,
+        "display_name": profile.display_name,
+        "full_name": profile.full_name or profile.display_name,
+        "email": profile.email or user.email,
+        "account_status": profile.account_status,
+        "approval_status": profile.approval_status,
+        "onboarding_completed": profile.onboarding_completed,
+        "preferred_language": profile.preferred_language,
+        "notification_prefs": profile.notification_prefs,
+        "is_demo": user.is_demo,
+        "volunteer": (
+            {
+                "id": vol.id,
+                "code_name": vol.code_name,
+                "skills": vol.skills,
+                "availability": vol.availability,
+                "verification_state": vol.verification_state,
+            }
+            if vol
+            else None
+        ),
+    }
+
+
+@app.post("/api/v1/auth/onboarding")
+def complete_onboarding(
+    body: OnboardingBody,
+    user: AuthUser = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    profile = _ensure_profile(db, user)
+    if body.full_name:
+        profile.full_name = body.full_name
+        profile.display_name = body.full_name
+    profile.preferred_language = body.preferred_language
+    profile.notification_prefs = body.notification_prefs
+    profile.onboarding_completed = True
+
+    if profile.role == "volunteer":
+        vol = db.query(Volunteer).filter(Volunteer.profile_id == profile.id).first()
+        if not vol:
+            vol = Volunteer(
+                profile_id=profile.id,
+                code_name=f"V-{profile.id[:4].upper()}",
+                skills=body.skills,
+                availability="offline" if profile.approval_status != "approved" else body.availability,
+                verification_state="pending" if profile.approval_status != "approved" else "verified",
+                zone_name=body.zone_name,
+            )
+            db.add(vol)
+        else:
+            vol.skills = body.skills
+            vol.zone_name = body.zone_name
+            if profile.approval_status == "approved":
+                vol.availability = body.availability
+
+    _log_audit(db, profile.id, "ONBOARDING_COMPLETED", "profile", profile.id, {"role": profile.role})
+    db.commit()
+    return {"status": "ok", "onboarding_completed": True, "approval_status": profile.approval_status}
+
+
+@app.post("/api/v1/coordinator/volunteers/{volunteer_id}/approve")
+def approve_volunteer(
+    volunteer_id: str,
+    body: VolunteerApprovalBody,
+    user: AuthUser = Depends(require_roles("coordinator", "admin")),
+    db: Session = Depends(get_db),
+):
+    vol = db.query(Volunteer).filter(Volunteer.id == volunteer_id).first()
+    if not vol:
+        raise HTTPException(status_code=404, detail="Volunteer not found")
+    profile = db.query(Profile).filter(Profile.id == vol.profile_id).first()
+    if profile:
+        profile.approval_status = body.approval_status
+        profile.verification_status = "verified" if body.approval_status == "approved" else "unverified"
+    vol.verification_state = "verified" if body.approval_status == "approved" else "unverified"
+    if body.approval_status == "approved" and vol.availability == "offline":
+        vol.availability = "available"
+    _log_audit(
+        db,
+        user.user_id,
+        "VOLUNTEER_APPROVAL_UPDATED",
+        "volunteer",
+        vol.id,
+        {"approval_status": body.approval_status},
+    )
+    db.commit()
+    return {"id": vol.id, "approval_status": body.approval_status, "verification_state": vol.verification_state}
 
 
 @app.get("/api/v1/weather")
@@ -802,6 +938,9 @@ def _get_authorized_assignment(assignment_id: str, user: AuthUser, db: Session) 
     if not assign:
         raise HTTPException(status_code=404, detail="Assignment not found")
     if user.role == "volunteer":
+        profile = db.query(Profile).filter(Profile.id == user.user_id).first()
+        if profile and profile.approval_status != "approved":
+            raise HTTPException(status_code=403, detail="Volunteer application is pending coordinator approval.")
         vol = db.query(Volunteer).filter(Volunteer.profile_id == user.user_id).first()
         if not vol or assign.volunteer_id != vol.id:
             raise HTTPException(status_code=403, detail="Not authorized for this assignment")
