@@ -1,6 +1,25 @@
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
+function normalizeSupabaseUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  try {
+    const parsed = new URL(trimmed);
+    // If user accidentally pasted dashboard URL: https://supabase.com/dashboard/project/<ref>
+    if (parsed.hostname === "supabase.com") {
+      const match = parsed.pathname.match(/\/project\/([a-z0-9]+)/i);
+      if (match?.[1]) {
+        return `https://${match[1]}.supabase.co`;
+      }
+    }
+    // Strip any accidental trailing path like /rest/v1 or /auth/v1
+    return parsed.origin;
+  } catch {
+    return trimmed;
+  }
+}
+
+const SUPABASE_URL = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL || "");
 const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||

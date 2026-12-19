@@ -295,8 +295,8 @@ export default function SignInPage() {
         {/* Form Surface */}
         <div className={`lg:col-span-7 p-6 sm:p-10 flex flex-col justify-between ${isSignUp ? "lg:order-1" : "lg:order-2"}`}>
           <div className="space-y-5">
-            {/* Mode Header */}
-            <div className="flex items-center justify-between">
+            {/* Mode Header + Explicit Sign In / Create Account Tabs */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 {mode === "signup" ? (
                   <UserPlus className="h-5 w-5 text-[#2F6FED]" />
@@ -313,11 +313,35 @@ export default function SignInPage() {
                     : "Sign in"}
                 </h2>
               </div>
-              {!configStatus.configured && (
-                <span className="rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
-                  SUPABASE URL MISSING
-                </span>
-              )}
+
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setNotice(null);
+                    setMode("signin");
+                  }}
+                  className={`rounded-lg px-3 py-1.5 transition-colors ${
+                    mode === "signin" ? "bg-white text-[#18263D] shadow-xs" : "text-slate-600 hover:text-[#18263D]"
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setNotice(null);
+                    setMode("signup");
+                  }}
+                  className={`rounded-lg px-3 py-1.5 transition-colors ${
+                    mode === "signup" ? "bg-white text-[#18263D] shadow-xs" : "text-slate-600 hover:text-[#18263D]"
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
             </div>
 
             {!configStatus.configured && (
@@ -417,6 +441,21 @@ export default function SignInPage() {
                   >
                     {submitting ? "Signing in..." : "Sign in"}
                   </button>
+
+                  <p className="text-center text-xs text-slate-600">
+                    Don&apos;t have an account?{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setNotice(null);
+                        setMode("signup");
+                      }}
+                      className="font-semibold text-[#2F6FED] hover:underline"
+                    >
+                      Create account
+                    </button>
+                  </p>
                 </motion.form>
               )}
 
