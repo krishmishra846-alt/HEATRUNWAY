@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --bg-navy: #0B1730;
+  --bg-navy-elevated: #132746;
+  --bg-canvas: #F4F7FB;
+  --bg-surface: #FFFFFF;
+  --bg-ice: #EAF2FF;
+  --brand-blue: #2F6FED;
+  --brand-amber: #F59E0B;
+  --brand-teal: #16A6A1;
+  --text-primary: #18263D;
+  --text-muted: #52637D;
+  --border-subtle: #E2E8F0;
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}

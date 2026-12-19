@@ -1,0 +1,9 @@
+{
+  "name": "HeatRunway",
+  "short_name": "HeatRunway",
+  "description": "Winter emergency preparedness and community-assistance coordination prototype.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1730",
+  "theme_color": "#0B1730"
+}

@@ -1,0 +1,233 @@
+HEATRUNWAY — MASTER BUILD PROMPT FOR GOOGLE ANTIGRAVITY
+Project: Hackstead: Winterfest | Product: HeatRunway
+
+ROLE AND MISSION
+You are the lead product engineer, full-stack architect, senior UI/UX designer, and QA owner for HeatRunway. Build a polished, responsive, genuinely working web application in the CURRENT repository. HeatRunway is a winter emergency preparedness and community-assistance coordination prototype. Its signature differentiator is an explainable indoor-cooling estimate (“Warmth Runway”) combined with “Intervention Slack” (lower-bound estimated runway minus estimated response time). The application must demonstrate a complete resident → coordinator → volunteer → resident workflow.
+
+IMPORTANT: Do not stop after planning or produce only mockups. Inspect the repository, understand what already exists, implement the application, run it, test it, fix errors, and prepare it for deployment. Do not assume files, frameworks, environment variables, or credentials exist. Work with the existing repository and preserve useful code. Do not overwrite files blindly. Make sensible engineering decisions without repeatedly asking for approval. If a third-party key is unavailable, build a graceful, clearly labelled demo fallback rather than blocking the core workflow.
+
+HACKATHON AND HONESTY CONSTRAINTS
+- This project is being prepared for Hackstead: Winterfest. Follow its rule that project implementation must be built during the event; this document is a build specification, not permission to submit pre-existing implementation.
+- Use only synthetic residents, households, temperatures, addresses, volunteers, warming centres, and incidents in the demo.
+- In the README and submission description, accurately disclose what the team wrote, what AI tools contributed, and which libraries/APIs were used.
+- Do not claim the model is medically validated, clinically predictive, or proven to save lives. Do not claim real-world impact from simulation metrics.
+- HeatRunway is not an emergency-dispatch replacement. For a life-threatening situation, direct the resident to official emergency services and flag for human review. Never autonomously dispatch volunteers.
+
+PRODUCT THESIS
+Winter power outages do not affect every home equally. A home’s indoor temperature, outdoor conditions, insulation, backup heat, and access to support differ. Conventional first-come-first-served queues do not account for how long a household may have before reaching a resident-selected planning threshold or how long it may take help to arrive.
+
+HeatRunway must:
+1. Accept indoor temperature readings and outage/support context from a resident.
+2. Estimate an indoor cooling trajectory using a transparent simplified thermal model when sufficient valid data exists.
+3. Return a range, confidence label, assumptions, and model limitations. If inputs are inadequate, return “insufficient data” and request verification; do not invent an estimate.
+4. Calculate Intervention Slack = lower-bound estimated runway − estimated response time.
+5. Show a transparent priority queue to a human coordinator.
+6. Let the coordinator review a case and manually assign an appropriate available volunteer or warming centre.
+7. Let the volunteer accept/decline, mark en route, arrived, delivered, or unsuccessful attempt.
+8. Let the resident or coordinator confirm the outcome and close the request.
+9. Show warming-centre capacity, accessibility, supplies, and last verification timestamp.
+10. Include a simulation mode comparing first-come-first-served allocation with Intervention Slack allocation using synthetic data only.
+
+RECOMMENDED STACK
+Frontend: Next.js App Router, React, TypeScript.
+Styling/components: Tailwind CSS, shadcn/ui (or accessible reusable components if shadcn setup is unavailable), Lucide icons.
+Backend: Python FastAPI. Keep thermal calculations, prioritization, resource matching, and assignment rules on the backend.
+Database/auth/realtime: Supabase PostgreSQL, Supabase Auth, Supabase Realtime. Use PostGIS if available for geospatial queries.
+Maps: MapLibre GL JS. Use a permitted tile provider; if unavailable, show a clearly labelled synthetic vector map or fallback illustration.
+Weather: Open-Meteo adapter for forecast variables. Add official alert adapters only for jurisdictions they actually support. Always show source and updated timestamp. The core workflow must work if weather is unavailable.
+Offline: PWA service worker + IndexedDB queue for non-emergency requests and cached preparedness guidance. Clearly tell users queued reports are not transmitted until sync succeeds.
+Hosting target: Vercel frontend; Render or a comparable Python host for FastAPI. Keep local development working even before deployment.
+
+FIRST ACTIONS — REPOSITORY INSPECTION
+1. Inspect the complete project structure, package manager, existing app routes, design system, API code, database setup, and environment variable examples.
+2. Identify existing assets, useful components, working authentication, and deployment config. Preserve useful work.
+3. Create a concise implementation checklist in the project README or docs/BUILD_STATUS.md, then begin implementation. Do not stop at the checklist.
+4. Confirm the exact run commands. Add or update .env.example with variable names only (never secret values).
+5. Use TypeScript strict mode where practical. Add Python type hints and Pydantic request/response schemas.
+
+DESIGN DIRECTION — VERY IMPORTANT
+Create a premium, production-quality emergency-readiness SaaS interface. It should look like an intentional product, not a generic admin template.
+- Product name: HeatRunway. Tagline: “Know when warmth will run out. Get help before it does.”
+- Visual language: deep winter navy, slate, ice-blue surfaces, warm amber/orange for actions and attention, green for verified/completed, red only for urgent status.
+- Suggested palette: #0B1730, #132746, #2F6FED, #EAF2FF, #F59E0B, #16A6A1, #F4F7FB, #18263D.
+- Use strong typography, generous spacing, rounded but restrained cards, subtle borders, careful shadows, readable data density, consistent iconography, and polished empty/loading/error states.
+- Landing page can use a dramatic winter neighborhood visual, but app pages must prioritize legibility and function over decorative imagery.
+- Desktop: persistent role-aware sidebar, compact topbar, clear content hierarchy. Mobile: collapsible navigation, single-column cards, thumb-friendly actions, no horizontal overflow.
+- Include a persistent “DEMO / SYNTHETIC DATA” indicator anywhere simulated records are shown.
+- Use accessible contrast, keyboard focus, semantic HTML, aria labels, and clear validation messages.
+- Do not use generated screenshots as the actual frontend. Recreate the layouts as real components with working state and API calls.
+
+APPLICATION ROUTES / PAGES
+Public:
+- / : Landing page explaining the problem, the HeatRunway workflow, how it differs, CTAs for demo/sign-in, and a clear safety disclaimer.
+- /how-it-works : Explain readings → thermal estimate → Intervention Slack → human review → assistance confirmation.
+- /sign-in : Supabase email/password sign-in with clear errors. If auth environment is not configured, show a safe local demo-entry experience gated by explicit demo mode; do not silently bypass production auth.
+
+Resident:
+- /resident : Dashboard with latest indoor reading, warmth estimate card, confidence, weather context, assistance request status, safe next steps, and “Report an outage” CTA.
+- /resident/report : Guided 2-step form. Fields: incident type, current indoor temperature °C, earlier reading °C, timestamp/elapsed interval, backup heat, home insulation (self-described), resident-selected planning threshold °C, support required (welfare check / transport / supplies), optional approximate location, consent. Validate all input. Do not collect unnecessary medical details.
+- /resident/estimate/[id] : Estimate range, trend chart, confidence, inputs used, assumptions, source timestamps, model limitations, and “What to do next”. Never show “you are safe”.
+- /resident/requests : Requests with explicit lifecycle status and timestamps.
+- /resident/centres : Warming-centre directory with capacity freshness, accessibility, distance estimate if location available, and stale/unknown status.
+
+Coordinator:
+- /coordinator : Operations centre with KPI cards, risk map, priority queue sorted by Intervention Slack / human review state, and live refresh/realtime updates.
+- /coordinator/incidents : Filterable incident list with status, type, runway range, confidence, slack, and created time.
+- /coordinator/incidents/[id] : Case detail with pseudonymous household reference, input data, model explanation, confidence, slack calculation, resource options, decision checklist, audit timeline, and human assignment controls.
+- /coordinator/households : Household list/map; show private data only to authorized coordinator roles.
+- /coordinator/volunteers : Availability, skills, verification status, current assignment state.
+- /coordinator/centres : Centre capacity, accessibility, inventory, verification timestamp, edit/refresh flows.
+- /coordinator/simulator : Scenario controls (severity, duration, households, volunteers, centres), run simulation, compare baseline arrival-order assignment versus Intervention Slack allocation, show transparent synthetic metrics.
+- /coordinator/reports : Basic operational counts and response lifecycle metrics; no false claims of measured real-world impact.
+
+Volunteer:
+- /volunteer : My task centre with assigned task, availability toggle, skills, and task history.
+- /volunteer/tasks/[id] : Minimum-necessary task information, destination/approximate map only when authorized, instructions, accept/decline, en route, arrived, delivered, unsuccessful-attempt actions. Do not expose unrelated household details.
+
+Resource manager (can be part of coordinator routes):
+- Manage warming-centre name, approximate geolocation, total/available capacity, accessibility, operating status, inventory, verified_at, and update history.
+
+CORE ENGINE — THERMAL ESTIMATION
+Implement a Python service module with deterministic unit tests. Do not call an LLM for numerical thermal calculations.
+Simplified first-order model:
+T_in(t) = T_out + (T_0 - T_out) * exp(-t / tau)
+
+With two readings (T1 earlier, T2 latest), constant assumed outdoor baseline Tout, and elapsed time dt:
+k = -(1 / dt) * ln((T2 - Tout) / (T1 - Tout))
+tau = 1 / k
+
+For a resident-selected target threshold Ttarget above Tout:
+runway_minutes = -(1 / k) * ln((Ttarget - Tout) / (T0 - Tout))
+
+Implementation rules:
+- Convert elapsed time to hours or minutes consistently; document the unit used internally.
+- Validate readings are ordered in time and elapsed time is positive.
+- Ensure log arguments and ratios are valid and positive; require physical assumptions to hold (for example indoor readings above assumed Tout and a plausible cooling trend).
+- If readings show warming, are near/outside the model domain, are inconsistent, or outdoor baseline is missing/stale, return insufficient data or low-confidence status rather than a fabricated number.
+- Do not use insulation labels to invent a precise cooling rate. They may be stored as context only.
+- The output must include runway_low_min, runway_high_min, confidence (HIGH / MEDIUM / LOW / INSUFFICIENT), assumptions[], inputs_used[], warnings[], calculated_at, and a human-readable explanation.
+- For prototype uncertainty, use a documented, conservative interval around the computed value. Make the uncertainty method explicit and configurable; never imply it is calibrated or scientifically validated.
+- The target is a user-selected household planning threshold, not a medical or universal safety threshold.
+- If the target is at/below outdoor baseline or the math is invalid, return no numeric runway and explain why.
+- Every response must include: “Planning estimate only. Not a medical safety prediction or guarantee.”
+
+INTERVENTION SLACK AND PRIORITY
+Intervention Slack = runway_low_min - estimated_response_min.
+- estimated_response_min may be based on an explicitly labelled approximate distance/speed or a routing provider. It must never be presented as guaranteed arrival time.
+- If no response estimate exists, mark slack UNKNOWN and route to human review; do not silently assume zero.
+- Priority logic must be transparent and versioned. Immediate danger/self-reported life-threatening situation => emergency guidance + immediate human review; never autonomous dispatch.
+- Urgent review for very short lower-bound runway / low or negative slack / no backup heat / explicit assistance request.
+- Scheduled intervention for moderate margin and a clear support need.
+- Monitor only when inputs and context support it; low confidence always requires verification and cannot lower a case's priority.
+- Show reason codes explaining each priority decision. Do not hide a decision behind a single opaque AI score.
+
+RESOURCE MATCHING AND CONCURRENCY
+- First filter by task capability, availability, geographic service area, verification status, and capacity.
+- Then rank suitable candidates using response estimate, capability fit, availability freshness, and workload balance. Show why each candidate appears.
+- Human coordinator must select and confirm.
+- Protect against double-booking: use database transactions, row locking, uniqueness constraints, or another robust concurrency-safe approach for active assignments.
+- Prevent centre capacity from becoming negative under concurrent bookings.
+- Store every status transition and actor in an audit trail.
+
+DATA MODEL
+Create migrations and indexes for at least:
+profiles(id, role, display_name, preferred_language, verification_status)
+households(id, owner_user_id, approximate_location, consent_status, home_context)
+temperature_readings(id, household_id, indoor_temp_c, recorded_at, source, quality_flag)
+outage_events(id, geography, started_at, status, source, last_updated_at)
+heat_estimates(id, household_id, runway_low_min, runway_high_min, confidence, assumptions_json, inputs_hash, calculated_at)
+assistance_requests(id, household_id, request_type, status, created_at, updated_at, consent)
+warming_centres(id, name, geolocation, capacity_total, capacity_available, accessibility_json, status, verified_at)
+resources(id, centre_id, resource_type, quantity_available, unit, verified_at)
+volunteers(id, profile_id, skills, availability, verification_state, approximate_location)
+assignments(id, request_id, volunteer_id, centre_id, status, estimated_response_min, assigned_by, timestamps)
+check_ins(id, household_id, outcome, actor_id, created_at, notes_minimized)
+audit_logs(id, actor_id, action, entity_type, entity_id, created_at, metadata_minimized)
+Use UUID primary keys, foreign keys, created_at/updated_at timestamps, constraints, indexes, and PostGIS geography where appropriate. Store UTC timestamps. Never store a real person’s exact address in public map output.
+
+SECURITY / ACCESS CONTROL
+- Enable and test Supabase Row Level Security on all exposed tables.
+- Resident: can read/update own household readings and requests only.
+- Volunteer: can read only the tasks assigned to them and minimum necessary task details after acceptance.
+- Coordinator: can access operational records only when role-authorized.
+- Public/anonymous: can read only public preparedness content and aggregate/synthetic map data.
+- Keep service-role credentials server-side only. Validate JWTs on backend routes. Add input validation, rate limits for public report endpoints, and CORS allowlist.
+- Minimize PII. Do not collect diagnoses, passwords, or unnecessary sensitive information. Add consent and a retention/deletion note.
+
+API CONTRACTS (IMPLEMENT TYPED REQUESTS/RESPONSES)
+At minimum:
+GET /health
+GET /api/v1/weather?lat=&lon=  (with source + updated_at)
+POST /api/v1/estimates/heat-runway
+POST /api/v1/requests
+GET /api/v1/requests/mine
+GET /api/v1/coordinator/incidents
+GET /api/v1/coordinator/incidents/{id}
+POST /api/v1/coordinator/incidents/{id}/review
+POST /api/v1/coordinator/incidents/{id}/assign
+POST /api/v1/assignments/{id}/accept
+POST /api/v1/assignments/{id}/decline
+POST /api/v1/assignments/{id}/status
+GET /api/v1/centres
+POST /api/v1/centres (authorized manager)
+PATCH /api/v1/centres/{id} (authorized manager)
+POST /api/v1/simulator/run
+Use Pydantic schemas, consistent error format, correct HTTP status codes, pagination/filtering for lists, and authorization on every protected endpoint.
+
+SIMULATOR
+- Seed 10 synthetic households, 2 volunteers, 2–4 warming centres, sample readings, and several support requests.
+- Allow the operator to choose storm severity, outage duration, number of households, available volunteers, and centre capacity.
+- Run the same seeded scenario against: (A) first-come-first-served; (B) HeatRunway using Intervention Slack and capability/capacity constraints.
+- Show only defined metrics such as requests assigned, simulated intervention windows met, unresolved requests, volunteer workload, and resource capacity left.
+- Clearly label all results synthetic. Never show “lives saved” or claim actual response-time improvement.
+- Include deterministic seed support so the demo can be replayed.
+
+WEATHER / MAP / OFFLINE
+- Weather is an adapter, not a hard dependency. If it fails, show “Weather unavailable” and allow manual synthetic scenario inputs.
+- Show provider name, forecast time, retrieved_at, units, and stale indicator.
+- Map should use synthetic coordinates around a fictional town. Show clusters/aggregates publicly; exact household points only for authorized coordinator views.
+- If map tiles fail or no API is configured, show a useful fallback with labelled synthetic map regions.
+- PWA caches public preparedness guidance and queues resident requests in IndexedDB when offline. Display “Pending sync — not yet received by the response team” until server confirms persistence. Do not imply offline requests were delivered.
+
+AI INTAKE — OPTIONAL, NOT CORE
+If an LLM provider is configured, use it only to extract a structured draft from resident free text or translate instructions. Require the resident to review and confirm all extracted facts. Do not use AI to calculate temperatures, make medical judgments, approve priority, or autonomously dispatch. If no key is configured, hide or gracefully disable the AI feature; the app must still work.
+
+ENGINEERING QUALITY
+- Use reusable components, typed API client, shared design tokens, role-aware layouts, and clean error boundaries.
+- Implement actual persistence; do not use local arrays as the source of truth for the main workflow.
+- No fake buttons, dead links, lorem ipsum, placeholder cards presented as live features, or “TODO” critical interactions.
+- Add loading, empty, success, validation, offline, and error states.
+- Add backend unit tests for thermal calculations, validation, priority rules, resource matching, state transitions, concurrency-sensitive assignment rules, and simulator determinism.
+- Add frontend smoke tests or Playwright flows for resident report → coordinator review → assignment → volunteer completion → resident confirmation.
+- Add structured logging but avoid logging unnecessary PII.
+- Run lint, typecheck, tests, frontend build, and backend tests. Fix all blocking errors before declaring done.
+
+BUILD ORDER (FOLLOW THIS ORDER)
+Phase 1: Inspect repository, configure app shell, design tokens, routes, API health, database migrations, and environment templates.
+Phase 2: Implement thermal service and tests. Connect resident report form to the API and persist readings/requests.
+Phase 3: Implement coordinator incident queue, case detail, priority reason codes, and Intervention Slack.
+Phase 4: Implement resource matching and transaction-safe assignment, then volunteer task lifecycle.
+Phase 5: Implement warming-centre management, map, and simulator.
+Phase 6: Implement weather adapter, offline PWA, and optional AI intake only if core workflow is stable.
+Phase 7: Polish responsiveness/accessibility, seed deterministic demo data, run end-to-end tests, deploy frontend/backend, and write README.
+At each phase, keep the app runnable. Do not build all screens as disconnected static mockups.
+
+DEFINITION OF DONE
+- The app starts locally using documented commands.
+- A resident can submit a real persisted request with valid readings.
+- The backend calculates a reproducible estimate or returns a clear insufficient-data response.
+- Coordinator sees the case in a real queue, understands the model rationale and Intervention Slack, and can manually assign a suitable resource.
+- Volunteer can accept and complete the task in a separate authenticated session.
+- Resident/coordinator can confirm the outcome; the request lifecycle persists after refresh.
+- Warming-centre capacity and freshness are visible and protected from overbooking.
+- Simulator compares the two allocation strategies with synthetic data only.
+- RLS/authorization checks prevent cross-role data leakage.
+- Responsive views work on desktop and mobile.
+- No critical buttons are inert; errors and offline states are honest.
+- README explains architecture, setup, environment variables, data model, tests, demo flow, safety limitations, and AI/tool attribution.
+- Deployment URLs are configured and verified; frontend does not point to localhost.
+
+FINAL RESPONSE REQUIRED FROM YOU AFTER IMPLEMENTATION
+Summarize what you actually implemented, list routes and key files, list environment variables required (names only), give exact local run/test/build commands, report tests and their outcomes honestly, provide deployment status/URLs only if verified, list any incomplete items, and provide the recommended 3–5 minute judge demo sequence. Do not claim success for anything you did not run and verify.
+
+START NOW: inspect the existing repository and implement the highest-priority end-to-end MVP. Use the accompanying HeatRunway Frontend Design Reference Pages PDF as visual guidance for layout and hierarchy; recreate them as real responsive components, not as background screenshots.
