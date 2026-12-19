@@ -116,7 +116,7 @@ export default function SignInPage() {
 
     setSubmitting(true);
     try {
-      const { error: authErr } = await supabase.auth.signInWithPassword({
+      const { data, error: authErr } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
@@ -125,6 +125,9 @@ export default function SignInPage() {
         return;
       }
       await refreshProfile();
+      if (data.session) {
+        router.replace("/resident");
+      }
     } catch (err) {
       setError(err instanceof Error ? mapSupabaseAuthError(err.message) : "Sign-in failed.");
     } finally {

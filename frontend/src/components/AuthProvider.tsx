@@ -50,27 +50,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (supabase) {
         const { data } = await supabase.auth.getSession();
         if (data.session?.access_token) {
-          const me = await apiFetch<{
-            id: string;
-            role: UserRole;
-            display_name: string;
-            full_name: string;
-            email: string | null;
-            approval_status: "approved" | "pending_approval" | "rejected";
-            onboarding_completed: boolean;
-          }>("/api/v1/auth/me", {}, data.session.access_token);
-          setUser({
-            id: me.id,
-            role: me.role,
-            displayName: me.display_name,
-            fullName: me.full_name,
-            email: me.email,
-            approvalStatus: me.approval_status,
-            onboardingCompleted: me.onboarding_completed,
-            isDemo: false,
-            initials: toInitials(me.full_name || me.display_name),
-          });
-          return;
+          try {
+            const me = await apiFetch<{
+              id: string;
+              role: UserRole;
+              display_name: string;
+              full_name: string;
+              email: string | null;
+              approval_status: "approved" | "pending_approval" | "rejected";
+              onboarding_completed: boolean;
+            }>("/api/v1/auth/me", {}, data.session.access_token);
+            setUser({
+              id: me.id,
+              role: me.role,
+              displayName: me.display_name,
+              fullName: me.full_name,
+              email: me.email,
+              approvalStatus: me.approval_status,
+              onboardingCompleted: me.onboarding_completed,
+              isDemo: false,
+              initials: toInitials(me.full_name || me.display_name),
+            });
+            return;
+          } catch {
+            // If backend /api/v1/auth/me cannot verify yet (e.g. SUPABASE_URL pending on backend),
+            // preserve the authenticated Supabase session rather than silently dropping to null.
+            const supaUser = data.session.user;
+            const meta = (supaUser.user_metadata || {}) as Record<string, unknown>;
+            const appMeta = (supaUser.app_metadata || {}) as Record<string, unknown>;
+            const rawRole = String(appMeta.role || meta.account_type || "resident");
+            const safeRole: UserRole =
+              rawRole === "coordinator" || rawRole === "resource_manager" || rawRole === "volunteer"
+                ? rawRole
+                : "resident";
+            const fullName = String(meta.full_name || supaUser.email || "User");
+            setUser({
+              id: supaUser.id,
+              role: safeRole,
+              displayName: fullName,
+              fullName,
+              email: supaUser.email ?? null,
+              approvalStatus: safeRole === "volunteer" ? "pending_approval" : "approved",
+              onboardingCompleted: false,
+              isDemo: false,
+              initials: toInitials(fullName),
+            });
+            return;
+          }
         }
       }
 
